@@ -27,6 +27,9 @@
     <ClInclude Include="Prot.h" />
   </ItemGroup>
   <ItemGroup>
+    <Text Include="clients.txt" />
+    <Text Include="report.txt" />
+    <Text Include="tarrifs.txt" />
     <Text Include="users.txt" />
   </ItemGroup>
   <PropertyGroup Label="Globals">

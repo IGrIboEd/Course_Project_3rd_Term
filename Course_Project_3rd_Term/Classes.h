@@ -13,46 +13,49 @@
 
 namespace telecom{
 
-	const std::string file_tarrifs = "tarrifs.txt";
-	const std::string file_clients = "clients.txt";
-	const std::string file_users = "users.txt";
+    const std::string file_tarrifs = "tarrifs.txt";
+    const std::string file_clients = "clients.txt";
+    const std::string file_users = "users.txt";
+    const std::string file_report = "report.txt";
 
 
-	//свой класс для обработки своих ошибок
-	class myException : public std::exception {
-		std::string msg;
-	public:
-		myException(const std::string message) : msg(message) {}
-		const char* what() const noexcept override {
-			return msg.c_str();
-		}
-	};
-
-	//ошибки при работе с файлами
-	class fileException : public myException {
-	public:
-		using myException::myException; // по сути нужно для того, чтобы мог использоваться конструктор мат класса
-	};
-
-	//при ошибке при вводе
-	class inputException : public myException {
-	public:
-		using myException::myException;
-	};
+    std::string money(double value);
 
 
+    //свой класс для обработки своих ошибок
+    class myException : public std::exception {
+        std::string msg;
+    public:
+        myException(const std::string message) : msg(message) {}
+        const char* what() const noexcept override {
+            return msg.c_str();
+        }
+    };
 
-	//класс для записи даты
-	class Date {
-	private:
-		int day;
-		int month;
-		int year;
-	public:
-		Date();
-		Date(int d, int m, int y);
+    //ошибки при работе с файлами
+    class fileException : public myException {
+    public:
+        using myException::myException; // по сути нужно для того, чтобы мог использоваться конструктор мат класса
+    };
 
-        //чёт ещё дописать возможно
+    //при ошибке при вводе
+    class inputException : public myException {
+    public:
+        using myException::myException;
+    };
+
+
+
+    //класс для записи даты
+    class Date {
+    private:
+        int day;
+        int month;
+        int year;
+    public:
+        Date();
+        Date(int d, int m, int y);
+
 
         static bool isValid(int d, int m, int y);
         static Date today();
@@ -62,19 +65,19 @@ namespace telecom{
 
         bool operator<(const Date& other) const;
 
-		friend std::ostream& operator<<(std::ostream& out, const Date& date);
+        friend std::ostream& operator<<(std::ostream& out, const Date& date);
 
-		friend std::istream& operator>>(std::istream& in, Date& date);
+        friend std::istream& operator>>(std::istream& in, Date& date);
 
 
-	};
+    };
 
 
     //базовый абстрактный класс для почти всех других классов
     class Entity {
         static int aliveCount;
     protected:
-        int id;        
+        int id;
     public:
 
         Entity() : id(0) {
@@ -91,7 +94,7 @@ namespace telecom{
 
         Entity& operator=(const Entity& other) = default;
 
-        
+
 
         int getId() const {
             return id;
@@ -336,6 +339,84 @@ namespace telecom{
         void write(std::ostream& out) const override;
         void read(std::istream& in) override;
     };
+
+    //шаблонный класс для подсчёта суммы и кол-ва 
+    template <typename T>
+    class Total {
+        T sum;
+        int count;
+    public:
+        Total() : sum(0), count(0) {}
+
+        void add(T value) {
+            sum += value;
+            count++;
+        }
+        T getSum() const {
+            return sum;
+        }
+        int getCount() const {
+            return count;
+        }
+        T getAverage() const {
+            if (count == 0)
+                return 0;
+            return sum / count;
+        }
+    };
+
+
+    //сводка по тарифам
+    class TariffStats {
+        struct Row {
+            int id = 0;
+            std::string name;
+            int clients = 0;
+            double revenue = 0;
+        };
+
+        size_t size;
+        Row* rows;
+
+    public:
+        TariffStats(const std::vector<std::shared_ptr<Tariff>>& tariffs, const std::vector<std::shared_ptr<Client>>& clients);
+        TariffStats(const TariffStats& other);
+
+        TariffStats& operator=(const TariffStats& other);
+
+
+        ~TariffStats() {
+            delete[] rows;
+        }
+
+        //шаблонный метод для записи в любой поток отчёта
+        template <typename Stream>
+        void print(Stream& out) const {
+            out << std::left << std::setw(5) << "ID" << std::setw(27) << "Тариф" << std::setw(10) << "Клиентов" << "Выручка за месяц" << std::endl;
+            out << std::string(62, '-') << std::endl;
+
+            Total<double> revenue;
+            Total<int> clients;
+            for (size_t i = 0; i < size; i++) {
+                out << std::left << std::setw(5) << rows[i].id << std::setw(27) << rows[i].name
+                    << std::setw(10) << rows[i].clients << money(rows[i].revenue) << " BYN" << std::endl;
+
+                revenue.add(rows[i].revenue);
+                clients.add(rows[i].clients);
+            }
+
+            out << std::string(62, '-') << std::endl;
+            out << "Всего клиентов:" << clients.getSum() << std::endl;
+            out << "Выручка всего:" << money(revenue.getSum()) << " BYN" << std::endl;
+            out << "Средняя выручка на тариф:" << money(revenue.getAverage()) << " BYN" << std::endl;
+        }
+
+        friend std::ostream& operator<<(std::ostream& out, const TariffStats& stats) {
+            stats.print(out);
+            return out;
+        }
+    };
+
 
     //структурка для хранения данных из файлов
 

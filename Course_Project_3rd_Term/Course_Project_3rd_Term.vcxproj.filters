@@ -34,5 +34,14 @@
     <Text Include="users.txt">
       <Filter>Файлы заголовков</Filter>
     </Text>
+    <Text Include="tarrifs.txt">
+      <Filter>Файлы заголовков</Filter>
+    </Text>
+    <Text Include="clients.txt">
+      <Filter>Файлы заголовков</Filter>
+    </Text>
+    <Text Include="report.txt">
+      <Filter>Файлы заголовков</Filter>
+    </Text>
   </ItemGroup>
 </Project>
