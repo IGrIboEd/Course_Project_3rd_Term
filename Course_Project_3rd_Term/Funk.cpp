@@ -418,8 +418,10 @@ namespace telecom {
         system("cls");
         cout << "---- Вход в систему ----" << endl;
         for (int attempt = 1; attempt <= 5; attempt++) {
-            cout << "Логин:";
+            cout << "Логин (0 - назад):";
             string login = trim(inputLine());
+            if (login == "0")
+                return nullptr;
             cout << "Пароль:";
             string password = inputLine();
             for (const auto& account : db.accounts)
@@ -435,7 +437,11 @@ namespace telecom {
 
     //создание аккаунта
     shared_ptr<Account> createAccount(Database& db, int role) {
-        string login = inputText("Логин (3-20 символов):");
+        cout << "Логин (3-20 символов, 0 - отмена):";
+        string login = trim(inputLine());
+
+        if (login == "0")
+            return nullptr;
 
         if (!Account::isValidLogin(login))
             throw myException("Логин должен содержать 3-20 символов");
@@ -470,8 +476,11 @@ namespace telecom {
     void registerUser(Database& db) {
         system("cls");
         cout << "---- Регистрация ----" << endl;
-        createAccount(db, 2);
-        cout << "\nУспешная регистрация" << endl;
+
+        if (createAccount(db, 2) == nullptr)
+            cout << "\nРегистрация отменена" << endl;
+        else
+            cout << "\nУспешная регистрация" << endl;
     }
 
 
@@ -518,7 +527,7 @@ namespace telecom {
         string name = inputText("Название тарифа:");
 
         for (const auto& t : db.tariffs) {
-            if (t->getName() == name && t->getId() != tariff.getId())
+            if (toLower(t->getName()) == toLower(name) && t->getId() != tariff.getId())
                 throw myException("Тариф с таким названием уже существует");
         }
 
@@ -561,13 +570,28 @@ namespace telecom {
 
     void editTariff(Database& db) {
         system("cls");
+        if (db.tariffs.empty()) {
+            cout << "Список тарифов пуст" << endl;
+            return;
+        }
+
         printTariffs(db.tariffs);
         int id = readNumber<int>("\nID тарифа для редактирования (0 - отмена):", 0, 1000000);
         if (id == 0)
             return;
 
-        shared_ptr<Tariff> tariff = findById(db.tariffs, id);
+        findById(db.tariffs, id); //если такого id нет, будет ошибка
+
+        //тип тарифа можно сменить, поэтому создаём новый объект нужного типа с тем же id
+        int type = readNumber<int>("Тип тарифа (1 - ограниченный, 2 - безлимитный):", 1, 2);
+        shared_ptr<Tariff> tariff = createTariff(type);
+        tariff->setId(id);
         fillTariff(db, *tariff);
+
+        for (size_t i = 0; i < db.tariffs.size(); i++) {
+            if (db.tariffs[i]->getId() == id)
+                db.tariffs[i] = tariff;
+        }
 
         saveTariffs(db);
         cout << "Тариф изменён" << endl;
@@ -575,6 +599,11 @@ namespace telecom {
 
     void deleteTariff(Database& db) {
         system("cls");
+        if (db.tariffs.empty()) {
+            cout << "Список тарифов пуст" << endl;
+            return;
+        }
+
         printTariffs(db.tariffs);
         int id = readNumber<int>("\nID тарифа для удаления (0 - отмена):", 0, 1000000);
         if (id == 0)
@@ -707,6 +736,11 @@ namespace telecom {
     //выбор клиента по id или ньмеру телефона
     shared_ptr<Client> chooseClient(const Database& db) {
 
+        if (db.clients.empty()) {
+            cout << "Список клиентов пуст" << endl;
+            return nullptr;
+        }
+
         printClients(db.clients, db);
         cout << "\nID или телефон клиента (0 - отмена):";
         string s = trim(inputLine());
@@ -720,6 +754,9 @@ namespace telecom {
 
     //показывает тарифы и просит выбрать существующий ID
     int askTariffId(const Database& db) {
+        if (db.tariffs.empty())
+            throw myException("Список тарифов пуст");
+
         printTariffs(db.tariffs);
         int id = readNumber<int>("ID тарифа:", 1, 1000000);
         findById(db.tariffs, id);
@@ -743,6 +780,9 @@ namespace telecom {
 
 
     void addClient(Database& db) {
+
+        if (db.tariffs.empty())
+            throw myException("Список тарифов пуст");
 
         shared_ptr<Client> client = make_shared<Client>();
 
@@ -1013,9 +1053,10 @@ namespace telecom {
 
         int role = readNumber<int>("Роль (1 - администратор, 2 - пользователь):", 1, 2);
 
-        createAccount(db, role);
-
-        cout << "Пользователь добавлен" << endl;
+        if (createAccount(db, role) == nullptr)
+            cout << "Добавление отменено" << endl;
+        else
+            cout << "Пользователь добавлен" << endl;
     }
 
     void deleteUser(Database& db) {
@@ -1254,5 +1295,6 @@ namespace telecom {
             }
         } while (choice != 0);
     }
+
 
 }
