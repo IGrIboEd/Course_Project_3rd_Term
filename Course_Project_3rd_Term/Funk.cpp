@@ -5,9 +5,6 @@
 #include "Prot.h"
 
 
-//надо бы потом мб ещё разбить это всё на файлы по отдельности
-
-
 using namespace std;
 
 
@@ -16,9 +13,26 @@ namespace telecom {
     int Entity::aliveCount = 0;
 
 
-    //доп функции, просто чтоб жизнь была проще -----------------------------------
+    //доп функции -----------------------------------
 
-    //я хочу вкусно и точка
+
+    //нужна для попытки выполнения переданнго действия, но при этом не завершает программу при ошибке
+    void runAction(void (*action)(Database&), Database& db) {
+
+        try {
+            action(db);
+        }
+        catch (const inputException&) {
+            throw;
+        }
+        catch (const myException& e) {
+            cout << "\nОшибка:" << e.what() << endl;
+        }
+
+        waitEnter();
+    }
+
+
     string inputLine() {
         string s;
         if (!getline(cin, s))
@@ -356,7 +370,7 @@ namespace telecom {
 
     //функции для класса аккаунта -----------------------------------
 
-    //хэширование по типу djb2, ну не гоже же паролю просто так лежать в файле
+    //хэширование по типу djb2
     unsigned long long Account::hashPassword(const string& password) {
         const string data = password;
         unsigned long long hash = 6767;
@@ -747,6 +761,7 @@ namespace telecom {
 
         if (s == "0")
             return nullptr;
+
         if (!s.empty() && s[0] == '+')
             return findClient(db, s);
         return findClient(db, toInt(s));
@@ -1123,21 +1138,6 @@ namespace telecom {
 
     //функции для меню -----------------------------------
 
-    //нужна для попытки выполнения переданнго действия, но при этом не завершает программу при ошибке
-    void runAction(void (*action)(Database&), Database& db) {
-
-        try {
-            action(db);
-        }
-        catch (const inputException&) {
-            throw;
-        }
-        catch (const myException& e) {
-            cout << "\nОшибка:" << e.what() << endl;
-        }
-
-        waitEnter();
-    }
 
     void mainMenu(Database& db) {
         bool isAdmin = db.currentUser->getRole() == 1;
